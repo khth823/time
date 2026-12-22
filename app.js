@@ -1,3 +1,4 @@
+(()=>{
 'use strict';
 const PURPOSES=[
  {id:'dryer',label:'ドライヤー中',seconds:600,start:2,end:26},
@@ -35,7 +36,7 @@ const title=t=>el('h1',{text:t});
 let screen='home', active=null, player=null, current=null, playing=false,lastTick=null,lastPosition=0, apiPromise=null, token=0, toastTimer=null, browserVideoCache=new Map();
 function toast(message){notice.textContent=message;notice.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{notice.hidden=true},3500);try{navigator.vibrate?.(100)}catch{}}
 function clear(){app.replaceChildren();window.scrollTo(0,0)}
-function top(label,back,right){return div('top',btn('←',back,'icon-button'),txt(label),right||div('icon-button'))}
+function renderHeader(label,back,right){return div('top',btn('←',back,'icon-button'),txt(label),right||div('icon-button'))}
 function home(){
  token++;leavePlayer();active=null;screen='home';clear();
  const now=Date.now(), key=dayKey(), list=div('purposes');
@@ -56,12 +57,12 @@ function home(){
 function editTodo(){
  screen='todo';clear();
  const input=el('textarea',{class:'field',rows:'8',placeholder:'1行に1つずつ'});input.value=state.todo;
- app.append(top('暇なときにやること',home,btn('保存',()=>{state.todo=input.value.trim();if(save())home();else toast('保存できませんでした。')})),input);
+ app.append(renderHeader('暇なときにやること',home,btn('保存',()=>{state.todo=input.value.trim();if(save())home();else toast('保存できませんでした。')})),input);
 }
 function settings(){
  token++;leavePlayer();active=null;screen='settings';clear();
  const keyInput=el('input',{class:'field',type:'password',placeholder:'YouTube Data API キー',autocomplete:'off',autocapitalize:'none',spellcheck:'false'});keyInput.value=state.key;
- app.append(top('設定',home),div('section',el('h2',{text:'暇なときにやること'}),btn('編集する',editTodo,'action')),div('section',el('h2',{text:'YouTube Data API キー'}),txt('初回のみ。キーはこの端末内に保存されます。','meta'),keyInput,btn('キーを保存',()=>{state.key=keyInput.value.trim();browserVideoCache.clear();if(save())toast('保存しました');else toast('保存できませんでした')},'action')));
+ app.append(renderHeader('設定',home),div('section',el('h2',{text:'暇なときにやること'}),btn('編集する',editTodo,'action')),div('section',el('h2',{text:'YouTube Data API キー'}),txt('初回のみ。キーはこの端末内に保存されます。','meta'),keyInput,btn('キーを保存',()=>{state.key=keyInput.value.trim();browserVideoCache.clear();if(save())toast('保存しました');else toast('保存できませんでした')},'action')));
  for(const p of PURPOSES){
   const section=div('section',el('h2',{text:p.label}),txt(p.id==='dryer'?'毎日 10分':p.id==='lunch'?'10:00–16:00 / 15分':'16:00–翌02:00 / 35分','meta'));
   for(const c of state.channels[p.id]||[]){
@@ -149,7 +150,7 @@ async function openPurpose(p,force=false){
 }
 function drawList(p,data,message='',error=false){
  screen='list';clear();
- app.append(top(p.label,home,btn('更新',()=>openPurpose(p,true),'subtle')),div('line',el('span',{class:'clock',id:'clock',text:timeLabel(remaining(p,active.key))}),btn('今日は終了',finishToday,'subtle')));
+ app.append(renderHeader(p.label,home,btn('更新',()=>openPurpose(p,true),'subtle')),div('line',el('span',{class:'clock',id:'clock',text:timeLabel(remaining(p,active.key))}),btn('今日は終了',finishToday,'subtle')));
  if(message){app.append(txt(message,error?'error':'meta'));if(error)app.append(btn('設定を開く',settings,'action'));return}
  const videos=data.videos, resume=videos.filter(v=>state.resume[v.id]?.position>0).sort((a,b)=>state.resume[b.id].updated-state.resume[a.id].updated);
  const rest=videos.filter(v=>!resume.some(r=>r.id===v.id)).sort((a,b)=>b.published.localeCompare(a.published));
@@ -219,7 +220,7 @@ async function watch(v){
  leavePlayer();screen='watch';current=v;lastPosition=state.resume[v.id]?.position||0;
  const request=++token;clear();
  const mount=div('player-wrap',el('div',{id:'player'}));
- app.append(top(active.p.label,backToList,btn('今日は終了',finishToday,'subtle')),div('line',el('span',{class:'clock',id:'clock',text:timeLabel(remaining(active.p,active.key))}),txt('残り時間','meta')),mount,title(v.title),txt(v.channel,'meta'),btn('動画一覧に戻る',backToList,'action'));
+ app.append(renderHeader(active.p.label,backToList,btn('今日は終了',finishToday,'subtle')),div('line',el('span',{class:'clock',id:'clock',text:timeLabel(remaining(active.p,active.key))}),txt('残り時間','meta')),mount,title(v.title),txt(v.channel,'meta'),btn('動画一覧に戻る',backToList,'action'));
  try{
   await ytReady();if(token!==request||!active||endIfNeeded())return;
   player=new YT.Player('player',{width:'100%',height:'100%',videoId:v.id,playerVars:{playsinline:1,rel:0,autoplay:0,start:Math.floor(lastPosition),origin:location.origin},events:{
@@ -260,3 +261,5 @@ window.addEventListener('pageshow',()=>{if(active)endIfNeeded();else if(screen==
 
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 home();
+
+})();
